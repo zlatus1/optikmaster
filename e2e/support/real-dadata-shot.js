@@ -20,7 +20,7 @@ const { chromium } = require('@playwright/test');
   await dialog.getByText(/Реквизиты заполнены из ЕГРЮЛ/).waitFor({ timeout: 15000 });
   await dialog.getByLabel('Телефон').fill('+74951234567');
   await page.waitForTimeout(300);
-  const out = path.join(__dirname, '..', '..', 'docs', 'screenshots', '06-client-dadata-real.png');
+  const out = path.join(__dirname, '..', '..', 'screenshots', '06-client-dadata-real.png');
   await page.screenshot({ path: out });
   console.log('screenshot:', out);
   await browser.close();

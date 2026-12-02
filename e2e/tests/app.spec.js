@@ -1,9 +1,9 @@
-// E2E-сценарии пользователей в реальном браузере. Попутно сохраняют скриншоты для отчёта (docs/screenshots).
+// E2E-сценарии пользователей в реальном браузере. Попутно сохраняют скриншоты для отчёта (папка screenshots в корне проекта).
 const path = require('node:path');
 const fs = require('node:fs');
 const { test, expect } = require('@playwright/test');
 
-const SHOTS = path.join(__dirname, '..', '..', 'docs', 'screenshots');
+const SHOTS = path.join(__dirname, '..', '..', 'screenshots');
 fs.mkdirSync(SHOTS, { recursive: true });
 const shot = (page, name, opts = {}) => page.screenshot({ path: path.join(SHOTS, `${name}.png`), ...opts });
 const PASSWORD = 'Optik2026';

@@ -58,6 +58,17 @@ Swagger UI: http://localhost:3000/api/docs
 
 Курсы ЦБ работают без ключа.
 
+## Размещение на хостинге (VPS)
+
+Приложение — один процесс Node.js: он отдаёт и собранный клиент, и API, отдельный веб-сервер для статики не нужен.
+
+1. Установить Node.js 22.13+ и скопировать проект на сервер.
+2. Выполнить `npm run setup`: установка зависимостей, сборка клиента, база с тестовыми данными.
+3. Создать `server/.env`: `NODE_ENV=production`, длинный случайный `JWT_SECRET`, `DADATA_API_KEY`.
+4. Запустить как службу (systemd или `pm2 start server/src/index.js --name optikmaster`).
+5. Поставить перед приложением nginx с сертификатом Let’s Encrypt и проксировать запросы на `http://127.0.0.1:3000`.
+6. Резервная копия — файл `server/data/optik.db`.
+
 ## Режим разработки
 
 ```bash
@@ -75,7 +86,7 @@ npm run test:e2e                      # E2E в Microsoft Edge (Playwright, chann
 ```
 
 E2E поднимают отдельный сервер на порту 3100 с чистой БД и заглушкой DaData, а заодно сохраняют
-скриншоты в `docs/screenshots`. Для Chrome: `PW_CHANNEL=chrome npm run test:e2e`.
+скриншоты в папку `screenshots/` (описание сценариев — `screenshots/README.md`). Для Chrome: `PW_CHANNEL=chrome npm run test:e2e`.
 
 ## Прочие команды
 
@@ -103,7 +114,8 @@ server/
   tests/                юнит- и интеграционные тесты
   openapi.yaml          спецификация API
 e2e/                    E2E-тесты Playwright, рендер диаграмм
-docs/                   ER-диаграмма, схемы, SQL-скрипты, Postman, скриншоты, пояснительная записка
+docs/                   ER-диаграмма, схемы, SQL-скрипты, OpenAPI, Postman, пояснительная записка
+screenshots/            скриншоты ключевых сценариев (отдельно от кода)
 ```
 
 ## Безопасность
