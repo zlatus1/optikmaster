@@ -15,6 +15,8 @@ const isTest = process.env.NODE_ENV === 'test';
 
 module.exports = {
   port: Number(process.env.PORT || 3000),
+  // На сервере за nginx: HOST=127.0.0.1, чтобы порт приложения не был доступен из интернета напрямую
+  host: process.env.HOST || '0.0.0.0',
   isTest,
   isProd: process.env.NODE_ENV === 'production',
   dbPath: isTest ? ':memory:' : (process.env.DB_PATH || path.join(__dirname, '..', 'data', 'optik.db')),

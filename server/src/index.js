@@ -9,7 +9,7 @@ if (config.isProd && config.jwtSecret === 'dev-only-secret-change-me') {
 }
 
 getDb(); // подключение к БД и применение миграций
-createApp().listen(config.port, () => {
+createApp().listen(config.port, config.host, () => {
   console.log(`ОптикМастер запущен: http://localhost:${config.port}`);
   console.log(`Документация API: http://localhost:${config.port}/api/docs`);
 });
