@@ -8,10 +8,3 @@ server/.env
 e2e/.tmp/
 e2e/test-results/
 e2e/playwright-report/
-.dev/
-.claude/
-.unlazy/
-.unlazy-hook-state.json
-СДАЧА/
-srv.log
-требования к курсовой.pdf
