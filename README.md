@@ -5,6 +5,11 @@
 
 Автор: Алябьева Злата Ильинична.
 
+**Работающая версия:** https://optikmaster.45-151-180-19.sslip.io — вход `admin@optik.local` / `Optik2026`
+(развёрнута на VPS: Ubuntu, Node.js 22, systemd, nginx + Let’s Encrypt).
+
+[![CI](https://github.com/zlatus1/optikmaster/actions/workflows/ci.yml/badge.svg)](https://github.com/zlatus1/optikmaster/actions/workflows/ci.yml)
+
 Приложение ведёт заказ от приёма до выдачи: клиенты и организации, мастера, статусы и сроки, рецепты,
 прайс-лист. Сторонние API:
 
