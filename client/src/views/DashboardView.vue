@@ -54,10 +54,9 @@ const dueLabel = (o) => {
           <table>
             <tbody>
               <tr v-for="o in data.upcoming" :key="o.id" class="clickable" :class="{ overdue: o.is_overdue }" @click="router.push(`/orders/${o.id}`)">
-                <td><div class="mono">{{ o.number }}</div><div class="small muted">{{ ORDER_TYPES[o.type] }}</div><StatusBadge class="show-sm" style="margin-top: 4px" :code="o.status" :name="o.status_name" /></td>
-                <td><div>{{ o.client_name }}</div><div class="small muted hide-sm">{{ o.master_name || 'мастер не назначен' }}</div></td>
-                <td class="hide-sm"><StatusBadge :code="o.status" :name="o.status_name" /></td>
-                <td class="right nowrap"><div>{{ fmtDate(o.due_date) }}</div><div class="small" :class="o.is_overdue ? '' : 'muted'" :style="o.is_overdue ? 'color: var(--danger)' : ''">{{ dueLabel(o) }}</div></td>
+                <td><div class="mono">{{ o.number }}</div><div class="small muted">{{ ORDER_TYPES[o.type] }}</div><StatusBadge style="margin-top: 4px" :code="o.status" :name="o.status_name" /></td>
+                <td><div>{{ o.client_name }}</div><div class="small muted hide-sm">{{ o.master_name || 'мастер не назначен' }}</div><div class="small show-sm" :style="o.is_overdue ? 'color: var(--danger)' : ''">до {{ fmtDate(o.due_date) }}, {{ dueLabel(o) }}</div></td>
+                                <td class="right nowrap hide-sm"><div>{{ fmtDate(o.due_date) }}</div><div class="small" :class="o.is_overdue ? '' : 'muted'" :style="o.is_overdue ? 'color: var(--danger)' : ''">{{ dueLabel(o) }}</div></td>
               </tr>
               <tr v-if="!data.upcoming.length"><td class="empty">Активных заказов нет</td></tr>
             </tbody>

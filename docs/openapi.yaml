@@ -79,6 +79,41 @@ paths:
         '403': { description: Учётная запись заблокирована, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '429': { description: Слишком много попыток }
 
+  /auth/register:
+    post:
+      tags: [Аутентификация]
+      summary: Заявка на регистрацию сотрудника
+      description: |
+        Публичный метод. Создаёт учётную запись с ролью «мастер» в неактивном состоянии;
+        войти можно после подтверждения администратором (PUT /users/{id}, isActive=true).
+        Роль из запроса игнорируется. Ограничение — 20 попыток за 15 минут с одного IP.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password, fullName]
+              properties:
+                email: { type: string, format: email, example: novikova@optik.local }
+                password: { type: string, minLength: 8, example: Novikova2026 }
+                fullName: { type: string, example: Новикова Ирина Сергеевна }
+                phone: { type: string, example: '+79260001122' }
+      responses:
+        '201':
+          description: Заявка принята
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  message: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '429': { description: Слишком много попыток }
+
   /auth/me:
     get:
       tags: [Аутентификация]

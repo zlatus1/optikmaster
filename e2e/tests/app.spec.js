@@ -300,6 +300,7 @@ test('Мобильная версия: меню, сводка и список з
   await shot(page, '16-mobile-dashboard');
   await page.getByRole('button', { name: 'Открыть меню' }).click();
   await expect(page.locator('.sidebar')).toBeInViewport();
+  await page.waitForTimeout(400); // меню выезжает с анимацией 0,2 с
   await shot(page, '17-mobile-menu');
   await page.locator('.sidebar').getByRole('link', { name: 'Заказы' }).click();
   await expect(page.locator('.sidebar')).not.toBeInViewport();

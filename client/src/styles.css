@@ -36,7 +36,7 @@ h3 { font-size: .95rem; font-weight: 650; }
 .mono { font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: .01em; }
 .nowrap { white-space: nowrap; }
 .right { text-align: right; }
-.show-sm { display: none; }
+.show-sm, .badge.show-sm { display: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* ---------- Каркас ---------- */
@@ -68,6 +68,7 @@ h3 { font-size: .95rem; font-weight: 650; }
 .card-head { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--line); }
 .card-head .spacer { flex: 1; }
 .grid { display: grid; gap: 16px; }
+.grid > * { min-width: 0; } /* элемент сетки не растягивается по ширине широкой таблицы */
 .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .grid-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .grid-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -248,6 +249,7 @@ tr.overdue td:first-child { box-shadow: inset 3px 0 0 var(--danger); }
   .dl { grid-template-columns: 120px 1fr; }
   .hide-sm { display: none; }
   .show-sm { display: block; }
+  td.nowrap { white-space: normal; }
   .badge.show-sm { display: inline-flex; }
   .filters select, .filters input[type="date"] { flex: 1 1 45%; min-width: 0; }
   th, td { padding: 10px 10px; }
