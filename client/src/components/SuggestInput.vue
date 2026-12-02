@@ -20,10 +20,13 @@ const note = ref('');
 let timer;
 let skipNext = false;
 let seq = 0;
+const inputEl = ref(null);
 
 watch(model, (q) => {
   if (skipNext) { skipNext = false; return; }
   clearTimeout(timer);
+  // Подсказки нужны только когда человек печатает; программное заполнение (например, по ИНН) их не открывает
+  if (document.activeElement !== inputEl.value) return;
   if (!q || q.trim().length < props.minChars) { items.value = []; open.value = false; return; }
   timer = setTimeout(async () => {
     const my = ++seq;
@@ -63,7 +66,7 @@ function onKey(e) {
 
 <template>
   <div class="suggest">
-    <input :id="id" v-model="model" :class="{ invalid }" :placeholder="placeholder" autocomplete="off"
+    <input :id="id" ref="inputEl" v-model="model" :class="{ invalid }" :placeholder="placeholder" autocomplete="off"
            role="combobox" :aria-expanded="open" @keydown="onKey" @blur="onBlur" />
     <ul v-if="open" class="suggest-list" role="listbox">
       <li v-for="(it, i) in items" :key="i" :class="{ on: i === active }" role="option" @mousedown.prevent="pick(it)">
