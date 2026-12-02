@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<title>Прототипы экранов ОптикМастер</title>
+<style>
+  /* Низкодетальные прототипы (wireframes): серые блоки, без цвета и шрифтов финального дизайна */
+  body { margin: 0; padding: 24px; background: #fff; font: 13px/1.35 "Segoe UI", Arial, sans-serif; color: #333; }
+  .frame { width: 960px; height: 600px; border: 2px solid #555; border-radius: 8px; margin-bottom: 40px; display: grid; overflow: hidden; position: relative; background: #fff; }
+  .title { position: absolute; top: -1px; right: -1px; background: #555; color: #fff; padding: 3px 10px; font-size: 12px; border-radius: 0 6px 0 6px; }
+  .side { background: #e4e4e4; border-right: 2px solid #999; padding: 16px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .main { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+  .bar { height: 12px; background: #c9c9c9; border-radius: 3px; }
+  .box { border: 1.5px dashed #888; border-radius: 6px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+  .solid { border-style: solid; }
+  .btn { display: inline-block; border: 1.5px solid #555; border-radius: 5px; padding: 5px 12px; background: #eee; font-weight: 600; }
+  .btn.dark { background: #555; color: #fff; }
+  .input { border: 1.5px solid #888; border-radius: 4px; min-height: 26px; display: flex; align-items: center; padding: 3px 8px; color: #888; }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .grow { flex: 1; }
+  .note { color: #b03a2e; font-size: 12px; font-style: italic; }
+  table { border-collapse: collapse; width: 100%; }
+  td, th { border: 1px solid #aaa; padding: 5px 6px; text-align: left; }
+  th { background: #eee; }
+  .pill { border: 1px solid #777; border-radius: 10px; padding: 0 8px; font-size: 11px; }
+  .big { font-size: 20px; font-weight: 700; }
+  .x { background: repeating-linear-gradient(45deg, #eee, #eee 6px, #ddd 6px, #ddd 12px); border: 1.5px solid #999; border-radius: 6px; display: grid; place-items: center; color: #666; }
+</style>
+</head>
+<body>
+
+<div class="frame" id="w1" style="grid-template-columns: 1fr 1fr">
+  <span class="title">Экран 1. Вход сотрудника</span>
+  <div class="x" style="margin: 16px">Таблица Сивцева (фирменный элемент)<br>+ одна строка о назначении системы</div>
+  <div class="main" style="justify-content: center; padding: 60px">
+    <div class="big">Вход для сотрудников</div>
+    <div>Email</div><div class="input">name@optik.local</div>
+    <div>Пароль</div><div class="input">••••••••</div>
+    <div class="btn dark" style="text-align: center">Войти</div>
+    <div class="box">Подсказка с демо-доступом (для проверяющего)</div>
+    <div style="text-decoration: underline">Я клиент: узнать статус заказа</div>
+    <div class="note">Ссылка для клиента ведёт на публичную проверку статуса без входа</div>
+  </div>
+</div>
+
+<div class="frame" id="w2" style="grid-template-columns: 180px 1fr">
+  <span class="title">Экран 2. Список заказов</span>
+  <div class="side"><b>Логотип</b><div class="bar"></div><div class="bar" style="background:#999"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="grow"></div><div>ФИО, роль<br><span class="btn">Выйти</span></div></div>
+  <div class="main">
+    <div class="row"><span class="grow">Заголовок раздела</span><span>Курсы ЦБ: USD EUR CNY</span></div>
+    <div class="row"><span class="big grow">Заказы</span><span class="btn dark">+ Новый заказ</span></div>
+    <div class="box solid">
+      <div class="row"><div class="input grow">Поиск: номер, клиент, телефон</div><div class="input">Статус ▾</div><div class="input">Тип ▾</div><div class="input">Мастер ▾</div><div class="input">Сортировка ▾</div></div>
+      <div class="row"><span>☐ Просроченные</span><span>☐ Только активные</span><span>Сбросить</span></div>
+      <table>
+        <tr><th>Номер</th><th>Клиент</th><th>Описание</th><th>Статус</th><th>Мастер</th><th>Срок</th><th>Сумма</th></tr>
+        <tr><td>ОМ-000048</td><td>ФИО / тип</td><td>…</td><td><span class="pill">Принят</span></td><td>ФИО</td><td>дата</td><td>₽</td></tr>
+        <tr style="border-left: 4px solid #b03a2e"><td>ОМ-000044</td><td>ФИО / тип</td><td>…</td><td><span class="pill">Диагностика</span></td><td>ФИО</td><td>дата <span class="pill">просрочен</span></td><td>₽</td></tr>
+        <tr><td>ОМ-000043</td><td>ФИО / тип</td><td>…</td><td><span class="pill">В работе</span></td><td>ФИО</td><td>дата</td><td>₽</td></tr>
+      </table>
+      <div class="row"><span class="grow">Всего: N</span><span>‹ 1 2 3 … 4 ›</span></div>
+    </div>
+    <div class="note">Фильтры сохраняются в адресе страницы; просроченные заказы отмечены красной полосой слева</div>
+  </div>
+</div>
+
+<div class="frame" id="w3" style="grid-template-columns: 180px 1fr">
+  <span class="title">Экран 3. Карточка заказа</span>
+  <div class="side"><b>Логотип</b><div class="bar"></div><div class="bar" style="background:#999"></div><div class="bar"></div><div class="bar"></div></div>
+  <div class="main">
+    <div class="row"><span>←</span><span class="big">ОМ-000045</span><span class="pill">Статус</span><span class="grow"></span><span class="btn">Квитанция</span><span class="btn">Изменить</span><span class="btn">Удалить</span></div>
+    <div class="row" style="align-items: stretch; flex: 1">
+      <div class="grow" style="display: flex; flex-direction: column; gap: 10px">
+        <div class="box">Тип · Клиент и телефон · Что сделать · Мастер · Кто принял · Срок</div>
+        <div class="box">Рецепт: таблица OD/OS × Sph/Cyl/Ax, PD</div>
+        <div class="box" style="flex: 1">Состав заказа: позиция, кол-во, цена, сумма<br><br><div style="text-align: right">Итого / Предоплата / <b>К оплате</b></div></div>
+      </div>
+      <div class="grow" style="display: flex; flex-direction: column; gap: 10px">
+        <div class="box">Перевести заказ<div class="input">Комментарий</div><div class="row"><span class="btn">Взять в работу</span><span class="btn">Ждёт материалы</span><span class="btn">Отменить</span></div></div>
+        <div class="box" style="flex: 1">История: статус, дата, сотрудник, комментарий</div>
+        <div class="note">Кнопки зависят от текущего статуса и роли: мастер не видит «Выдать» и «Отменить»</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="frame" id="w4" style="grid-template-columns: 180px 1fr">
+  <span class="title">Экран 4. Приём заказа</span>
+  <div class="side"><b>Логотип</b><div class="bar"></div><div class="bar" style="background:#999"></div><div class="bar"></div><div class="bar"></div></div>
+  <div class="main">
+    <div class="big">Новый заказ</div>
+    <div class="row" style="align-items: stretch; flex: 1">
+      <div class="grow" style="display: flex; flex-direction: column; gap: 10px">
+        <div class="box">[Ремонт | Изготовление]
+          <div class="row"><div class="input grow">Клиент: поиск по имени, телефону, ИНН</div><span class="btn">+ Новый</span></div>
+          <div class="input" style="height: 50px">Что сделать</div>
+          <div class="row"><div class="input grow">Мастер ▾</div><div class="input grow">Срок готовности</div></div>
+        </div>
+        <div class="box">Рецепт (только для изготовления)</div>
+        <div class="note">«+ Новый» открывает форму клиента с автозаполнением по ИНН (DaData)</div>
+      </div>
+      <div class="grow" style="display: flex; flex-direction: column; gap: 10px">
+        <div class="box" style="flex: 1">Работы и материалы
+          <div class="row"><div class="input grow">Добавить из прайс-листа ▾</div><span class="btn">Своя позиция</span></div>
+          <table><tr><th>Позиция</th><th>Кол-во</th><th>Цена, ₽</th></tr><tr><td>Линза (CNY по курсу ЦБ + наценка)</td><td>2</td><td>…</td></tr></table>
+          <div class="row"><div class="input">Предоплата</div><span class="grow"></span><b>Итого / К оплате</b></div>
+        </div>
+        <div class="row"><span class="grow"></span><span class="btn">Отмена</span><span class="btn dark">Принять заказ</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="frame" id="w5" style="grid-template-columns: 180px 1fr">
+  <span class="title">Экран 5. Админ-панель: сотрудники</span>
+  <div class="side"><b>Логотип</b><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar" style="background:#999"></div></div>
+  <div class="main">
+    <div class="row"><span class="big grow">Сотрудники</span><span class="btn dark">+ Добавить сотрудника</span></div>
+    <div class="box solid">
+      <div class="row"><div class="input grow">ФИО или email</div><div class="input">Роль ▾</div></div>
+      <table>
+        <tr><th>Сотрудник</th><th>Роль</th><th>Телефон</th><th>С нами с</th><th>Доступ</th><th></th></tr>
+        <tr><td>ФИО / email</td><td>Администратор</td><td>…</td><td>дата</td><td><span class="pill">активен</span></td><td>✎</td></tr>
+        <tr><td>ФИО / email</td><td>Мастер</td><td>…</td><td>дата</td><td><span class="pill">активен</span></td><td>✎ <span class="btn">Заблокировать</span> 🗑</td></tr>
+      </table>
+    </div>
+    <div class="box" style="width: 380px; align-self: center">Модальное окно: ФИО, email, телефон, роль, пароль</div>
+    <div class="note">Себя заблокировать нельзя; последнего администратора нельзя понизить</div>
+  </div>
+</div>
+
+<div class="frame" id="w6" style="grid-template-columns: 1fr 1fr 1fr; width: 960px; height: 640px; gap: 24px; padding: 20px; border: 0">
+  <span class="title">Мобильная версия (390 px)</span>
+  <div class="box solid" style="gap: 8px"><div class="row">☰ <b>Сводка</b></div><div class="big">Добрый день</div><span class="btn dark">+ Новый заказ</span><div class="row"><div class="box grow">Активные</div><div class="box grow">В работе</div></div><div class="row"><div class="box grow">Готовы</div><div class="box grow">Просрочены</div></div><div class="box" style="flex: 1">Ближайшие сроки (статус под номером)</div></div>
+  <div class="box solid" style="gap: 8px; background: #e4e4e4"><b>Меню (выезжает слева)</b><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="bar"></div><div class="grow"></div><span class="btn">Выйти</span></div>
+  <div class="box solid" style="gap: 8px"><div class="row">☰ <b>Заказы</b></div><div class="input">Поиск</div><div class="row"><div class="input grow">Статус</div><div class="input grow">Тип</div></div><table><tr><th>Номер</th><th>Клиент</th><th>Статус</th></tr><tr><td>ОМ-…</td><td>ФИО<br>до даты, сумма</td><td>●</td></tr><tr><td>ОМ-…</td><td>ФИО<br>до даты, сумма</td><td>●</td></tr></table><div class="note">Срок и сумма переезжают под имя клиента</div></div>
+</div>
+
+</body>
+</html>

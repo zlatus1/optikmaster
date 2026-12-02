@@ -1,0 +1,23 @@
+flowchart TD
+    start(("Начало")) -->|приёмщик оформляет заказ| new["Принят"]
+    new --> diag["Диагностика"]
+    new --> wait["Ожидает материалы"]
+    new --> work["В работе"]
+    diag --> wait
+    diag --> work
+    wait --> work
+    work --> wait
+    work --> ready["Готов к выдаче"]
+    ready -->|доработка| work
+    ready ==>|только приёмщик или админ| issued(["Выдан"])
+    new -.->|только приёмщик или админ| cancel(["Отменён"])
+    diag -.-> cancel
+    wait -.-> cancel
+    work -.-> cancel
+
+    classDef final fill:#e9e6e2,stroke:#6b5a4e,color:#2b1d16
+    classDef ok fill:#e2f2ec,stroke:#2c7d63,color:#1d4f40
+    classDef bad fill:#fbeae7,stroke:#b4372b,color:#7a241c
+    class issued final
+    class ready ok
+    class cancel bad

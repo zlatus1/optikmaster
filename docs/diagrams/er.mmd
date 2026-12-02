@@ -1,0 +1,113 @@
+erDiagram
+    roles ||--o{ users : "роль"
+    users ||--o{ orders : "мастер"
+    users ||--o{ orders : "принял"
+    users ||--o{ order_status_history : "изменил"
+    clients ||--o{ orders : "оформил"
+    service_categories ||--o{ services : "содержит"
+    services ||--o{ order_items : "из прайса"
+    order_statuses ||--o{ orders : "текущий статус"
+    order_statuses ||--o{ order_status_history : "статус"
+    orders ||--o{ order_items : "состоит из"
+    orders ||--o| prescriptions : "рецепт"
+    orders ||--o{ order_status_history : "история"
+
+    roles {
+        INTEGER id PK
+        TEXT code UK "admin, manager, master"
+        TEXT name
+    }
+    users {
+        INTEGER id PK
+        TEXT email UK "NOCASE"
+        TEXT password_hash "bcrypt"
+        TEXT full_name
+        TEXT phone
+        INTEGER role_id FK
+        INTEGER is_active "0 или 1"
+        TEXT created_at
+    }
+    clients {
+        INTEGER id PK
+        TEXT type "person, company"
+        TEXT name
+        TEXT phone "индекс"
+        TEXT email
+        TEXT inn UK "10 или 12 цифр"
+        TEXT kpp
+        TEXT ogrn
+        TEXT address
+        TEXT comment
+        TEXT created_at
+    }
+    service_categories {
+        INTEGER id PK
+        TEXT name UK
+    }
+    services {
+        INTEGER id PK
+        INTEGER category_id FK
+        TEXT name
+        TEXT description
+        REAL base_price ">= 0"
+        TEXT currency "RUB, USD, EUR, CNY"
+        REAL markup_percent
+        INTEGER duration_days
+        INTEGER is_active
+        TEXT created_at
+    }
+    order_statuses {
+        INTEGER id PK
+        TEXT code UK
+        TEXT name
+        INTEGER sort_order
+        INTEGER is_final
+    }
+    orders {
+        INTEGER id PK
+        TEXT number UK "ОМ-000001"
+        TEXT type "repair, manufacture"
+        INTEGER client_id FK
+        INTEGER master_id FK
+        INTEGER manager_id FK
+        INTEGER status_id FK
+        TEXT description
+        TEXT due_date "индекс"
+        REAL prepayment
+        TEXT created_at
+        TEXT updated_at
+        TEXT completed_at
+    }
+    prescriptions {
+        INTEGER order_id PK,FK
+        REAL od_sph
+        REAL od_cyl
+        INTEGER od_axis "0-180"
+        REAL os_sph
+        REAL os_cyl
+        INTEGER os_axis "0-180"
+        REAL pd "40-80"
+        TEXT note
+    }
+    order_items {
+        INTEGER id PK
+        INTEGER order_id FK
+        INTEGER service_id FK
+        TEXT name
+        INTEGER quantity "> 0"
+        REAL unit_price "цена на момент заказа"
+    }
+    order_status_history {
+        INTEGER id PK
+        INTEGER order_id FK
+        INTEGER status_id FK
+        INTEGER user_id FK
+        TEXT comment
+        TEXT created_at
+    }
+    currency_rates {
+        TEXT code PK
+        TEXT rate_date PK
+        REAL rate "> 0"
+        TEXT fetched_at
+    }

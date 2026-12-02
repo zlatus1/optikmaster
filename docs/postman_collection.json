@@ -1,0 +1,1052 @@
+{
+  "info": {
+    "name": "ОптикМастер API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "REST API веб-приложения для мастерской по ремонту и изготовлению очков.\n\n**Аутентификация.** `POST /auth/login` возвращает JWT. Остальные защищённые методы\nтребуют заголовок `Authorization: Bearer <token>`. Срок жизни токена — 8 часов.\n\n**Роли:** `admin` — администратор, `manager` — приёмщик, `master` — мастер.\nДля каждого метода в описании указано, каким ролям он доступен.\n\n**Сторонние API:** DaData (реквизиты организаций и адреса) и ЦБ РФ (курсы валют)\nвызываются только сервером; ключ DaData в браузер не передаётся.\n\n**Ошибки** возвращаются в формате `{ \"error\": \"текст\", \"details\": [{ \"field\", \"message\" }] }`.\n"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Публичное",
+      "item": [
+        {
+          "name": "Проверка работоспособности сервера",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/health",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "health"
+              ],
+              "variable": []
+            }
+          }
+        },
+        {
+          "name": "Статус заказа для клиента (гость)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/public/track",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "public",
+                "track"
+              ],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"number\": \"ОМ-000045\",\n  \"phone\": \"+79161234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Нужны номер квитанции и телефон клиента. Персональные данные в ответ не включаются."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Аутентификация",
+      "item": [
+        {
+          "name": "Вход по email и паролю",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@optik.local\",\n  \"password\": \"Optik2026\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Ограничение — 20 попыток за 15 минут с одного IP."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "const t = pm.response.json().token;",
+                  "if (t) pm.collectionVariables.set(\"token\", t);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Текущий пользователь",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ],
+              "variable": []
+            },
+            "description": "Роли: все."
+          }
+        },
+        {
+          "name": "Смена собственного пароля",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/auth/password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "password"
+              ],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"строка\",\n  \"newPassword\": \"строка\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Роли: все."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Сводка",
+      "item": [
+        {
+          "name": "Показатели для главной страницы",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dashboard",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dashboard"
+              ],
+              "variable": []
+            },
+            "description": "Роли: все. Для мастера — только по его заказам, без выручки."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Сотрудники",
+      "item": [
+        {
+          "name": "Активные мастера (для назначения на заказ)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/masters",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "masters"
+              ],
+              "variable": []
+            },
+            "description": "Роли: admin, manager."
+          }
+        },
+        {
+          "name": "Список сотрудников",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "variable": []
+            },
+            "description": "Роли: admin."
+          }
+        },
+        {
+          "name": "Создание сотрудника",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@optik.local\",\n  \"password\": \"строка\",\n  \"fullName\": \"строка\",\n  \"phone\": \"строка\",\n  \"role\": \"admin\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Роли: admin."
+          }
+        },
+        {
+          "name": "Изменение сотрудника, смена роли, блокировка, сброс пароля",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/users/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@optik.local\",\n  \"password\": \"строка\",\n  \"fullName\": \"строка\",\n  \"phone\": \"строка\",\n  \"role\": \"admin\",\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Роли: admin. Нельзя лишить прав последнего администратора и заблокировать себя."
+          }
+        },
+        {
+          "name": "Удаление сотрудника",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/users/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Роли: admin. Заказы удалённого мастера остаются без назначенного мастера."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Клиенты",
+      "item": [
+        {
+          "name": "Список клиентов с поиском и пагинацией",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ],
+              "variable": []
+            },
+            "description": "Роли: admin, manager."
+          }
+        },
+        {
+          "name": "Создание клиента",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clients",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients"
+              ],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"person\",\n  \"name\": \"строка\",\n  \"phone\": \"строка\",\n  \"email\": \"user@optik.local\",\n  \"inn\": \"строка\",\n  \"kpp\": \"строка\",\n  \"ogrn\": \"строка\",\n  \"address\": \"строка\",\n  \"comment\": \"строка\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Роли: admin, manager. Телефон нормализуется к +7XXXXXXXXXX, ИНН проверяется по контрольной сумме."
+          }
+        },
+        {
+          "name": "Карточка клиента",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Роли: admin, manager."
+          }
+        },
+        {
+          "name": "Изменение клиента",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/clients/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"person\",\n  \"name\": \"строка\",\n  \"phone\": \"строка\",\n  \"email\": \"user@optik.local\",\n  \"inn\": \"строка\",\n  \"kpp\": \"строка\",\n  \"ogrn\": \"строка\",\n  \"address\": \"строка\",\n  \"comment\": \"строка\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Роли: admin, manager."
+          }
+        },
+        {
+          "name": "Удаление клиента",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/clients/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "clients",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Роли: admin. Клиента с заказами удалить нельзя (409)."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Прайс-лист",
+      "item": [
+        {
+          "name": "Категории прайса",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "variable": []
+            },
+            "description": "Роли: все."
+          }
+        },
+        {
+          "name": "Создание категории",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"строка\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Роли: admin."
+          }
+        },
+        {
+          "name": "Переименование категории",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/categories/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"строка\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Роли: admin."
+          }
+        },
+        {
+          "name": "Удаление пустой категории",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/categories/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Роли: admin. Категорию с позициями удалить нельзя (409)."
+          }
+        },
+        {
+          "name": "Позиции прайса с ценой в рублях по курсу ЦБ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services"
+              ],
+              "variable": []
+            },
+            "description": "Роли: все. `price_rub = base_price × курс × (1 + markup_percent / 100)`, округлено до рубля."
+          }
+        },
+        {
+          "name": "Создание позиции прайса",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services"
+              ],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": 1,\n  \"name\": \"строка\",\n  \"description\": \"строка\",\n  \"basePrice\": 100,\n  \"currency\": \"RUB\",\n  \"markupPercent\": 0,\n  \"durationDays\": 1,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Роли: admin."
+          }
+        },
+        {
+          "name": "Позиция прайса",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/services/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Роли: все."
+          }
+        },
+        {
+          "name": "Изменение позиции прайса",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/services/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"categoryId\": 1,\n  \"name\": \"строка\",\n  \"description\": \"строка\",\n  \"basePrice\": 100,\n  \"currency\": \"RUB\",\n  \"markupPercent\": 0,\n  \"durationDays\": 1,\n  \"isActive\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Роли: admin."
+          }
+        },
+        {
+          "name": "Удаление позиции прайса",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/services/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Роли: admin. В оформленных заказах позиция сохраняется с зафиксированной ценой."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Заказы",
+      "item": [
+        {
+          "name": "Справочник статусов заказа",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/statuses",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "statuses"
+              ],
+              "variable": []
+            },
+            "description": "Роли: все."
+          }
+        },
+        {
+          "name": "Список заказов с поиском, фильтрами, сортировкой и пагинацией",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ],
+              "variable": []
+            },
+            "description": "Роли: все. Мастер получает только назначенные ему заказы."
+          }
+        },
+        {
+          "name": "Приём заказа",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders"
+              ],
+              "variable": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"repair\",\n  \"clientId\": 1,\n  \"masterId\": 1,\n  \"description\": \"строка\",\n  \"dueDate\": \"2026-12-10\",\n  \"prepayment\": 100,\n  \"items\": [\n    {\n      \"serviceId\": 1,\n      \"name\": \"строка\",\n      \"quantity\": 1,\n      \"unitPrice\": 100\n    }\n  ],\n  \"prescription\": {\n    \"od_sph\": 100,\n    \"od_cyl\": 100,\n    \"od_axis\": 1,\n    \"os_sph\": 100,\n    \"os_cyl\": 100,\n    \"os_axis\": 1,\n    \"pd\": 100,\n    \"note\": \"строка\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Роли: admin, manager. Номер присваивается автоматически (ОМ-000001).\nЕсли у позиции указан `serviceId` без `unitPrice`, цена берётся из прайса по текущему курсу ЦБ и фиксируется в заказе.\nЕсли `dueDate` не указан — срок = сегодня + максимальный срок выполнения среди услуг.\n"
+          }
+        },
+        {
+          "name": "Карточка заказа с позициями, рецептом и историей",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Роли: все (мастер — только свои заказы)."
+          }
+        },
+        {
+          "name": "Изменение незавершённого заказа",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"repair\",\n  \"clientId\": 1,\n  \"masterId\": 1,\n  \"description\": \"строка\",\n  \"dueDate\": \"2026-12-10\",\n  \"prepayment\": 100,\n  \"items\": [\n    {\n      \"serviceId\": 1,\n      \"name\": \"строка\",\n      \"quantity\": 1,\n      \"unitPrice\": 100\n    }\n  ],\n  \"prescription\": {\n    \"od_sph\": 100,\n    \"od_cyl\": 100,\n    \"od_axis\": 1,\n    \"os_sph\": 100,\n    \"os_cyl\": 100,\n    \"os_axis\": 1,\n    \"pd\": 100,\n    \"note\": \"строка\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Роли: admin, manager."
+          }
+        },
+        {
+          "name": "Удаление заказа",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/orders/:id",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                ":id"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Роли: admin."
+          }
+        },
+        {
+          "name": "Смена статуса заказа",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/orders/:id/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "orders",
+                ":id",
+                "status"
+              ],
+              "variable": [
+                {
+                  "key": "id",
+                  "value": "1"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"new\",\n  \"comment\": \"строка\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "description": "Роли: все. Допустимые переходы: new → diagnostics/waiting/in_work/cancelled;\ndiagnostics → waiting/in_work/cancelled; waiting → in_work/cancelled;\nin_work → waiting/ready/cancelled; ready → issued/in_work. Мастер не может выдать и отменить заказ.\n"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Сторонние API",
+      "item": [
+        {
+          "name": "Курсы USD, EUR, CNY по данным ЦБ РФ",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rates",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rates"
+              ],
+              "variable": []
+            },
+            "description": "Роли: все. Кэш обновляется не чаще раза в час; при недоступности ЦБ возвращается последний кэш с предупреждением."
+          }
+        },
+        {
+          "name": "Принудительное обновление курсов",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/rates/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "rates",
+                "refresh"
+              ],
+              "variable": []
+            },
+            "description": "Роли: admin."
+          }
+        },
+        {
+          "name": "Реквизиты организации по ИНН (DaData findById/party)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dadata/party/:inn",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dadata",
+                "party",
+                ":inn"
+              ],
+              "variable": [
+                {
+                  "key": "inn",
+                  "value": "7707083893"
+                }
+              ]
+            },
+            "description": "Роли: admin, manager."
+          }
+        },
+        {
+          "name": "Подсказки организаций по названию",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dadata/suggest/party",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dadata",
+                "suggest",
+                "party"
+              ],
+              "variable": []
+            },
+            "description": "Роли: admin, manager."
+          }
+        },
+        {
+          "name": "Подсказки адресов",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/dadata/suggest/address",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "dadata",
+                "suggest",
+                "address"
+              ],
+              "variable": []
+            },
+            "description": "Роли: admin, manager."
+          }
+        }
+      ]
+    }
+  ]
+}

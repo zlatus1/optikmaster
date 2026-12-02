@@ -1,0 +1,25 @@
+flowchart LR
+    subgraph B["Браузер"]
+        SPA["SPA на Vue 3<br/>Vue Router, Pinia<br/>(client/)"]
+    end
+    subgraph S["Сервер Node.js (server/)"]
+        direction TB
+        MW["Express 5<br/>helmet, CORS, rate-limit,<br/>JWT, валидация zod"]
+        R["Маршруты /api<br/>(routes)"]
+        SV["Сервисы<br/>бизнес-логика"]
+        RP["Репозитории<br/>SQL-запросы"]
+        INT["Интеграции<br/>ratesService, dadataService"]
+        MW --> R --> SV --> RP
+        SV --> INT
+    end
+    DB[("SQLite<br/>data/optik.db")]
+    CBR["ЦБ РФ<br/>XML_daily.asp"]
+    DD["DaData<br/>suggestions API"]
+    SW["Swagger UI<br/>/api/docs"]
+
+    SPA -- "HTTPS, JSON<br/>Bearer JWT" --> MW
+    RP --> DB
+    INT -- "курсы USD, EUR, CNY" --> CBR
+    INT -- "Token API-ключ" --> DD
+    S -. "статика SPA" .-> SPA
+    S --- SW
