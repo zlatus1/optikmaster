@@ -1,0 +1,16 @@
+node_modules/
+client/dist/
+server/data/
+server/.env
+*.db
+*.db-wal
+*.db-shm
+e2e/.tmp/
+e2e/test-results/
+e2e/playwright-report/
+.dev/
+.claude/
+.unlazy/
+.unlazy-hook-state.json
+СДАЧА/
+srv.log

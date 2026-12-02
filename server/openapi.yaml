@@ -1,0 +1,728 @@
+openapi: 3.0.3
+info:
+  title: ОптикМастер API
+  version: 1.0.0
+  description: |
+    REST API веб-приложения для мастерской по ремонту и изготовлению очков.
+
+    **Аутентификация.** `POST /auth/login` возвращает JWT. Остальные защищённые методы
+    требуют заголовок `Authorization: Bearer <token>`. Срок жизни токена — 8 часов.
+
+    **Роли:** `admin` — администратор, `manager` — приёмщик, `master` — мастер.
+    Для каждого метода в описании указано, каким ролям он доступен.
+
+    **Сторонние API:** DaData (реквизиты организаций и адреса) и ЦБ РФ (курсы валют)
+    вызываются только сервером; ключ DaData в браузер не передаётся.
+
+    **Ошибки** возвращаются в формате `{ "error": "текст", "details": [{ "field", "message" }] }`.
+servers:
+  - url: /api
+    description: Текущий сервер
+tags:
+  - name: Аутентификация
+  - name: Публичное
+  - name: Сводка
+  - name: Сотрудники
+  - name: Клиенты
+  - name: Прайс-лист
+  - name: Заказы
+  - name: Сторонние API
+
+security:
+  - bearerAuth: []
+
+paths:
+  /health:
+    get:
+      tags: [Публичное]
+      summary: Проверка работоспособности сервера
+      security: []
+      responses:
+        '200':
+          description: Сервер работает
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: { type: string, example: ok }
+                  dadata: { type: boolean, description: Задан ли ключ DaData }
+
+  /auth/login:
+    post:
+      tags: [Аутентификация]
+      summary: Вход по email и паролю
+      description: Ограничение — 20 попыток за 15 минут с одного IP.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email, example: admin@optik.local }
+                password: { type: string, example: Optik2026 }
+      responses:
+        '200':
+          description: Успешный вход
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  token: { type: string }
+                  user: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { description: Неверный email или пароль, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '403': { description: Учётная запись заблокирована, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '429': { description: Слишком много попыток }
+
+  /auth/me:
+    get:
+      tags: [Аутентификация]
+      summary: Текущий пользователь
+      description: 'Роли: все.'
+      responses:
+        '200': { description: Профиль, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /auth/password:
+    put:
+      tags: [Аутентификация]
+      summary: Смена собственного пароля
+      description: 'Роли: все.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currentPassword, newPassword]
+              properties:
+                currentPassword: { type: string }
+                newPassword: { type: string, minLength: 8, description: 'Буквы и цифры, от 8 символов' }
+      responses:
+        '200': { description: Пароль изменён }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+
+  /public/track:
+    post:
+      tags: [Публичное]
+      summary: Статус заказа для клиента (гость)
+      description: Нужны номер квитанции и телефон клиента. Персональные данные в ответ не включаются.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [number, phone]
+              properties:
+                number: { type: string, example: ОМ-000045 }
+                phone: { type: string, example: '+79161234567' }
+      responses:
+        '200':
+          description: Статус заказа
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  number: { type: string }
+                  type: { type: string, enum: [repair, manufacture] }
+                  status: { type: string }
+                  status_name: { type: string }
+                  due_date: { type: string, format: date }
+                  created_at: { type: string }
+                  total: { type: number }
+                  prepayment: { type: number }
+                  history:
+                    type: array
+                    items: { type: object, properties: { status_name: { type: string }, created_at: { type: string } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /dashboard:
+    get:
+      tags: [Сводка]
+      summary: Показатели для главной страницы
+      description: 'Роли: все. Для мастера — только по его заказам, без выручки.'
+      responses:
+        '200':
+          description: Сводка
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  byStatus: { type: array, items: { type: object, properties: { code: { type: string }, name: { type: string }, count: { type: integer } } } }
+                  overdue: { type: integer }
+                  revenue: { type: array, items: { type: object, properties: { month: { type: string, example: 2026-11 }, orders: { type: integer }, revenue: { type: number } } } }
+                  mastersLoad: { type: array, items: { type: object, properties: { id: { type: integer }, full_name: { type: string }, active_orders: { type: integer } } } }
+                  upcoming: { type: array, items: { $ref: '#/components/schemas/OrderListItem' } }
+
+  /users/masters:
+    get:
+      tags: [Сотрудники]
+      summary: Активные мастера (для назначения на заказ)
+      description: 'Роли: admin, manager.'
+      responses:
+        '200': { description: Список, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/User' } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /users:
+    get:
+      tags: [Сотрудники]
+      summary: Список сотрудников
+      description: 'Роли: admin.'
+      parameters:
+        - { name: role, in: query, schema: { type: string, enum: [admin, manager, master] } }
+        - { name: search, in: query, schema: { type: string }, description: Поиск по ФИО и email }
+      responses:
+        '200': { description: Список, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/User' } } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Сотрудники]
+      summary: Создание сотрудника
+      description: 'Роли: admin.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/UserCreate' } } }
+      responses:
+        '201': { description: Создан, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /users/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Сотрудники]
+      summary: Изменение сотрудника, смена роли, блокировка, сброс пароля
+      description: 'Роли: admin. Нельзя лишить прав последнего администратора и заблокировать себя.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/UserUpdate' } } }
+      responses:
+        '200': { description: Обновлён, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Сотрудники]
+      summary: Удаление сотрудника
+      description: 'Роли: admin. Заказы удалённого мастера остаются без назначенного мастера.'
+      responses:
+        '204': { description: Удалён }
+        '400': { description: Нельзя удалить себя или последнего администратора }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /clients:
+    get:
+      tags: [Клиенты]
+      summary: Список клиентов с поиском и пагинацией
+      description: 'Роли: admin, manager.'
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { name: search, in: query, schema: { type: string }, description: 'ФИО/название, телефон, ИНН, email' }
+        - { name: type, in: query, schema: { type: string, enum: [person, company] } }
+      responses:
+        '200':
+          description: Страница списка
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    properties: { items: { type: array, items: { $ref: '#/components/schemas/Client' } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [Клиенты]
+      summary: Создание клиента
+      description: 'Роли: admin, manager. Телефон нормализуется к +7XXXXXXXXXX, ИНН проверяется по контрольной сумме.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ClientInput' } } }
+      responses:
+        '201': { description: Создан, content: { application/json: { schema: { $ref: '#/components/schemas/Client' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /clients/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Клиенты]
+      summary: Карточка клиента
+      description: 'Роли: admin, manager.'
+      responses:
+        '200': { description: Клиент, content: { application/json: { schema: { $ref: '#/components/schemas/Client' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Клиенты]
+      summary: Изменение клиента
+      description: 'Роли: admin, manager.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ClientInput' } } }
+      responses:
+        '200': { description: Обновлён, content: { application/json: { schema: { $ref: '#/components/schemas/Client' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Клиенты]
+      summary: Удаление клиента
+      description: 'Роли: admin. Клиента с заказами удалить нельзя (409).'
+      responses:
+        '204': { description: Удалён }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /categories:
+    get:
+      tags: [Прайс-лист]
+      summary: Категории прайса
+      description: 'Роли: все.'
+      responses:
+        '200': { description: Список, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Category' } } } } }
+    post:
+      tags: [Прайс-лист]
+      summary: Создание категории
+      description: 'Роли: admin.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } }
+      responses:
+        '201': { description: Создана }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /categories/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    put:
+      tags: [Прайс-лист]
+      summary: Переименование категории
+      description: 'Роли: admin.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [name], properties: { name: { type: string } } } } }
+      responses:
+        '200': { description: Обновлена }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Прайс-лист]
+      summary: Удаление пустой категории
+      description: 'Роли: admin. Категорию с позициями удалить нельзя (409).'
+      responses:
+        '204': { description: Удалена }
+        '409': { $ref: '#/components/responses/Conflict' }
+
+  /services:
+    get:
+      tags: [Прайс-лист]
+      summary: Позиции прайса с ценой в рублях по курсу ЦБ
+      description: 'Роли: все. `price_rub = base_price × курс × (1 + markup_percent / 100)`, округлено до рубля.'
+      parameters:
+        - { name: search, in: query, schema: { type: string } }
+        - { name: categoryId, in: query, schema: { type: integer } }
+        - { name: active, in: query, schema: { type: string, enum: ['true', 'false'] } }
+      responses:
+        '200': { description: Список, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Service' } } } } }
+    post:
+      tags: [Прайс-лист]
+      summary: Создание позиции прайса
+      description: 'Роли: admin.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ServiceInput' } } }
+      responses:
+        '201': { description: Создана, content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+
+  /services/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Прайс-лист]
+      summary: Позиция прайса
+      description: 'Роли: все.'
+      responses:
+        '200': { description: Позиция, content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Прайс-лист]
+      summary: Изменение позиции прайса
+      description: 'Роли: admin.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/ServiceInput' } } }
+      responses:
+        '200': { description: Обновлена, content: { application/json: { schema: { $ref: '#/components/schemas/Service' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Прайс-лист]
+      summary: Удаление позиции прайса
+      description: 'Роли: admin. В оформленных заказах позиция сохраняется с зафиксированной ценой.'
+      responses:
+        '204': { description: Удалена }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /statuses:
+    get:
+      tags: [Заказы]
+      summary: Справочник статусов заказа
+      description: 'Роли: все.'
+      responses:
+        '200':
+          description: Список
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object, properties: { id: { type: integer }, code: { type: string }, name: { type: string }, sort_order: { type: integer }, is_final: { type: integer } } }
+
+  /orders:
+    get:
+      tags: [Заказы]
+      summary: Список заказов с поиском, фильтрами, сортировкой и пагинацией
+      description: 'Роли: все. Мастер получает только назначенные ему заказы.'
+      parameters:
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Limit' }
+        - { name: search, in: query, schema: { type: string }, description: 'Номер, клиент, телефон, описание' }
+        - { name: status, in: query, schema: { type: string, enum: [new, diagnostics, waiting, in_work, ready, issued, cancelled] } }
+        - { name: type, in: query, schema: { type: string, enum: [repair, manufacture] } }
+        - { name: masterId, in: query, schema: { type: integer } }
+        - { name: clientId, in: query, schema: { type: integer } }
+        - { name: overdue, in: query, schema: { type: string, enum: ['true', 'false'] } }
+        - { name: active, in: query, schema: { type: string, enum: ['true', 'false'] } }
+        - { name: dateFrom, in: query, schema: { type: string, format: date } }
+        - { name: dateTo, in: query, schema: { type: string, format: date } }
+        - { name: sort, in: query, schema: { type: string, enum: [created_desc, created_asc, due_asc, due_desc], default: created_desc } }
+      responses:
+        '200':
+          description: Страница списка
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/Page'
+                  - type: object
+                    properties: { items: { type: array, items: { $ref: '#/components/schemas/OrderListItem' } } }
+    post:
+      tags: [Заказы]
+      summary: Приём заказа
+      description: |
+        Роли: admin, manager. Номер присваивается автоматически (ОМ-000001).
+        Если у позиции указан `serviceId` без `unitPrice`, цена берётся из прайса по текущему курсу ЦБ и фиксируется в заказе.
+        Если `dueDate` не указан — срок = сегодня + максимальный срок выполнения среди услуг.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/OrderInput' } } }
+      responses:
+        '201': { description: Создан, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } }
+        '400': { $ref: '#/components/responses/ValidationError' }
+
+  /orders/{id}:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    get:
+      tags: [Заказы]
+      summary: Карточка заказа с позициями, рецептом и историей
+      description: 'Роли: все (мастер — только свои заказы).'
+      responses:
+        '200': { description: Заказ, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [Заказы]
+      summary: Изменение незавершённого заказа
+      description: 'Роли: admin, manager.'
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/OrderInput' } } }
+      responses:
+        '200': { description: Обновлён, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: Завершённый заказ нельзя редактировать }
+    delete:
+      tags: [Заказы]
+      summary: Удаление заказа
+      description: 'Роли: admin.'
+      responses:
+        '204': { description: Удалён }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /orders/{id}/status:
+    parameters: [{ $ref: '#/components/parameters/Id' }]
+    patch:
+      tags: [Заказы]
+      summary: Смена статуса заказа
+      description: |
+        Роли: все. Допустимые переходы: new → diagnostics/waiting/in_work/cancelled;
+        diagnostics → waiting/in_work/cancelled; waiting → in_work/cancelled;
+        in_work → waiting/ready/cancelled; ready → issued/in_work. Мастер не может выдать и отменить заказ.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [new, diagnostics, waiting, in_work, ready, issued, cancelled] }
+                comment: { type: string, maxLength: 500 }
+      responses:
+        '200': { description: Статус изменён, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: Переход недоступен }
+
+  /rates:
+    get:
+      tags: [Сторонние API]
+      summary: Курсы USD, EUR, CNY по данным ЦБ РФ
+      description: 'Роли: все. Кэш обновляется не чаще раза в час; при недоступности ЦБ возвращается последний кэш с предупреждением.'
+      responses:
+        '200': { description: Курсы, content: { application/json: { schema: { $ref: '#/components/schemas/Rates' } } } }
+        '503': { description: ЦБ недоступен и кэша нет }
+  /rates/refresh:
+    post:
+      tags: [Сторонние API]
+      summary: Принудительное обновление курсов
+      description: 'Роли: admin.'
+      responses:
+        '200': { description: Курсы, content: { application/json: { schema: { $ref: '#/components/schemas/Rates' } } } }
+
+  /dadata/party/{inn}:
+    get:
+      tags: [Сторонние API]
+      summary: Реквизиты организации по ИНН (DaData findById/party)
+      description: 'Роли: admin, manager.'
+      parameters:
+        - { name: inn, in: path, required: true, schema: { type: string, pattern: '^\d{10}$|^\d{12}$' } }
+      responses:
+        '200': { description: Организация, content: { application/json: { schema: { $ref: '#/components/schemas/Party' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '502': { description: Ошибка или недоступность DaData }
+        '503': { description: Ключ DaData не задан }
+  /dadata/suggest/party:
+    get:
+      tags: [Сторонние API]
+      summary: Подсказки организаций по названию
+      description: 'Роли: admin, manager.'
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2 } }
+      responses:
+        '200': { description: Подсказки, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Party' } } } } }
+  /dadata/suggest/address:
+    get:
+      tags: [Сторонние API]
+      summary: Подсказки адресов
+      description: 'Роли: admin, manager.'
+      parameters:
+        - { name: q, in: query, required: true, schema: { type: string, minLength: 2 } }
+      responses:
+        '200':
+          description: Подсказки
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { type: object, properties: { value: { type: string }, fullValue: { type: string }, postalCode: { type: string, nullable: true } } }
+
+components:
+  securitySchemes:
+    bearerAuth: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 1, default: 1 } }
+    Limit: { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+  responses:
+    Unauthorized: { description: Нет или недействителен токен, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Forbidden: { description: Недостаточно прав, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    NotFound: { description: Не найдено, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict: { description: Конфликт с данными (дубликат, связанные записи), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    ValidationError: { description: Ошибка валидации, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+  schemas:
+    Error:
+      type: object
+      properties:
+        error: { type: string, example: Ошибка валидации данных }
+        details: { type: array, items: { type: object, properties: { field: { type: string, example: phone }, message: { type: string } } } }
+    Page:
+      type: object
+      properties: { total: { type: integer }, page: { type: integer }, limit: { type: integer }, pages: { type: integer } }
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        email: { type: string }
+        full_name: { type: string }
+        phone: { type: string, nullable: true }
+        role: { type: string, enum: [admin, manager, master] }
+        role_name: { type: string }
+        is_active: { type: integer, enum: [0, 1] }
+        created_at: { type: string }
+    UserCreate:
+      type: object
+      required: [email, password, fullName, role]
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        fullName: { type: string }
+        phone: { type: string }
+        role: { type: string, enum: [admin, manager, master] }
+    UserUpdate:
+      type: object
+      properties:
+        email: { type: string, format: email }
+        password: { type: string, minLength: 8 }
+        fullName: { type: string }
+        phone: { type: string }
+        role: { type: string, enum: [admin, manager, master] }
+        isActive: { type: boolean }
+    Client:
+      type: object
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [person, company] }
+        name: { type: string }
+        phone: { type: string, example: '+79161234567' }
+        email: { type: string, nullable: true }
+        inn: { type: string, nullable: true }
+        kpp: { type: string, nullable: true }
+        ogrn: { type: string, nullable: true }
+        address: { type: string, nullable: true }
+        comment: { type: string, nullable: true }
+        orders_count: { type: integer }
+        created_at: { type: string }
+    ClientInput:
+      type: object
+      required: [name, phone]
+      properties:
+        type: { type: string, enum: [person, company], default: person }
+        name: { type: string, minLength: 2 }
+        phone: { type: string }
+        email: { type: string, format: email }
+        inn: { type: string, description: 'Обязателен для организации' }
+        kpp: { type: string }
+        ogrn: { type: string }
+        address: { type: string }
+        comment: { type: string }
+    Category:
+      type: object
+      properties: { id: { type: integer }, name: { type: string }, services_count: { type: integer } }
+    Service:
+      type: object
+      properties:
+        id: { type: integer }
+        category_id: { type: integer }
+        category_name: { type: string }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        base_price: { type: number }
+        currency: { type: string, enum: [RUB, USD, EUR, CNY] }
+        markup_percent: { type: number }
+        duration_days: { type: integer }
+        is_active: { type: integer }
+        price_rub: { type: number, nullable: true, description: 'Цена в рублях по курсу ЦБ; null, если курса нет' }
+    ServiceInput:
+      type: object
+      required: [categoryId, name, basePrice]
+      properties:
+        categoryId: { type: integer }
+        name: { type: string }
+        description: { type: string }
+        basePrice: { type: number, minimum: 0 }
+        currency: { type: string, enum: [RUB, USD, EUR, CNY], default: RUB }
+        markupPercent: { type: number, minimum: 0, default: 0 }
+        durationDays: { type: integer, minimum: 0, default: 1 }
+        isActive: { type: boolean, default: true }
+    Prescription:
+      type: object
+      properties:
+        od_sph: { type: number, nullable: true }
+        od_cyl: { type: number, nullable: true }
+        od_axis: { type: integer, nullable: true, minimum: 0, maximum: 180 }
+        os_sph: { type: number, nullable: true }
+        os_cyl: { type: number, nullable: true }
+        os_axis: { type: integer, nullable: true, minimum: 0, maximum: 180 }
+        pd: { type: number, nullable: true, minimum: 40, maximum: 80 }
+        note: { type: string, nullable: true }
+    OrderInput:
+      type: object
+      required: [type, clientId, description]
+      properties:
+        type: { type: string, enum: [repair, manufacture] }
+        clientId: { type: integer }
+        masterId: { type: integer, nullable: true }
+        description: { type: string }
+        dueDate: { type: string, format: date }
+        prepayment: { type: number, minimum: 0 }
+        items:
+          type: array
+          items:
+            type: object
+            properties:
+              serviceId: { type: integer, nullable: true }
+              name: { type: string, description: 'Обязательно для позиции не из прайса' }
+              quantity: { type: integer, minimum: 1 }
+              unitPrice: { type: number, description: 'Если не указана — из прайса по курсу ЦБ' }
+        prescription: { $ref: '#/components/schemas/Prescription' }
+    OrderListItem:
+      type: object
+      properties:
+        id: { type: integer }
+        number: { type: string, example: ОМ-000045 }
+        type: { type: string, enum: [repair, manufacture] }
+        client_id: { type: integer }
+        client_name: { type: string }
+        client_phone: { type: string }
+        master_id: { type: integer, nullable: true }
+        master_name: { type: string, nullable: true }
+        manager_name: { type: string, nullable: true }
+        status: { type: string }
+        status_name: { type: string }
+        is_final: { type: integer }
+        is_overdue: { type: integer }
+        description: { type: string }
+        due_date: { type: string, format: date }
+        prepayment: { type: number }
+        total: { type: number }
+        created_at: { type: string }
+        completed_at: { type: string, nullable: true }
+    Order:
+      allOf:
+        - $ref: '#/components/schemas/OrderListItem'
+        - type: object
+          properties:
+            items:
+              type: array
+              items: { type: object, properties: { id: { type: integer }, service_id: { type: integer, nullable: true }, name: { type: string }, quantity: { type: integer }, unit_price: { type: number } } }
+            prescription: { $ref: '#/components/schemas/Prescription' }
+            history:
+              type: array
+              items: { type: object, properties: { status: { type: string }, status_name: { type: string }, user_name: { type: string }, comment: { type: string }, created_at: { type: string } } }
+            totals: { type: object, properties: { total: { type: number }, prepayment: { type: number }, due: { type: number } } }
+            allowed_statuses: { type: array, items: { type: string }, description: 'Статусы, доступные текущему пользователю' }
+    Rates:
+      type: object
+      properties:
+        date: { type: string, format: date }
+        fetchedAt: { type: string }
+        rates: { type: object, additionalProperties: { type: number }, example: { USD: 83.0415, EUR: 90.4654, CNY: 12.4195 } }
+        source: { type: string, enum: [cbr, cache] }
+        warning: { type: string }
+    Party:
+      type: object
+      properties:
+        name: { type: string }
+        fullName: { type: string }
+        inn: { type: string }
+        kpp: { type: string, nullable: true }
+        ogrn: { type: string }
+        address: { type: string }
+        management: { type: string, nullable: true }
+        status: { type: string, example: ACTIVE }
+        type: { type: string, enum: [LEGAL, INDIVIDUAL] }
+        phone: { type: string, nullable: true }
+        email: { type: string, nullable: true }
