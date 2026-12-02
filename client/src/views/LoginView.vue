@@ -63,6 +63,7 @@ async function submit() {
           Демо-доступ (пароль <span class="mono">Optik2026</span>):
           <span v-for="([e, r], i) in demo" :key="e"><template v-if="i">, </template><button type="button" @click="fillDemo(e)">{{ r }}</button></span>
         </div>
+        <RouterLink to="/register" class="switch-link">Нет учётной записи? Регистрация</RouterLink>
         <RouterLink to="/track" class="switch-link">Я клиент: узнать статус заказа</RouterLink>
       </form>
     </section>

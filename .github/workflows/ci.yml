@@ -1,0 +1,50 @@
+# CI: на каждый push и pull request — тесты сервера, сборка клиента, E2E-тесты в Chromium
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Тесты и сборка
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Зависимости сервера
+        run: npm ci --prefix server
+
+      - name: Юнит- и интеграционные тесты (с покрытием)
+        run: npm run test:coverage --prefix server
+
+      - name: Зависимости и сборка клиента
+        run: |
+          npm ci --prefix client
+          npm run build --prefix client
+
+      - name: Зависимости E2E и браузер Chromium
+        run: |
+          npm ci --prefix e2e
+          npx --prefix e2e playwright install --with-deps chromium
+
+      - name: E2E-тесты
+        working-directory: e2e
+        env:
+          PW_CHANNEL: chromium
+        run: npx playwright test --reporter=list
+
+      - name: Скриншоты E2E
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: screenshots/*.png
+          if-no-files-found: ignore

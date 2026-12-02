@@ -6,6 +6,7 @@ const STAFF = ['admin', 'manager'];
 
 const routes = [
   { path: '/login', name: 'login', component: () => import('./views/LoginView.vue'), meta: { guest: true, title: 'Вход' } },
+  { path: '/register', name: 'register', component: () => import('./views/RegisterView.vue'), meta: { guest: true, title: 'Регистрация' } },
   { path: '/track', name: 'track', component: () => import('./views/TrackView.vue'), meta: { public: true, title: 'Статус заказа' } },
   {
     path: '/',

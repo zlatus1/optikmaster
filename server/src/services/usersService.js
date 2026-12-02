@@ -14,7 +14,7 @@ async function login(email, password) {
   const user = repo.findByEmailWithHash(email);
   const ok = await bcrypt.compare(password, user?.password_hash || DUMMY_HASH);
   if (!user || !ok) throw new AppError(401, 'Неверный email или пароль');
-  if (!user.is_active) throw new AppError(403, 'Учётная запись заблокирована');
+  if (!user.is_active) throw new AppError(403, 'Учётная запись не активна: дождитесь подтверждения администратором или обратитесь к нему');
   return { token: signToken(user), user: repo.findById(user.id) };
 }
 
@@ -22,6 +22,16 @@ async function changePassword(userId, currentPassword, newPassword) {
   const ok = await bcrypt.compare(currentPassword, repo.getHash(userId));
   if (!ok) throw new AppError(400, 'Текущий пароль указан неверно');
   repo.update(userId, { passwordHash: await hashPassword(newPassword) });
+}
+
+// Регистрация: роль «мастер», доступ закрыт до подтверждения администратором
+async function register(data) {
+  const id = repo.create({
+    email: data.email, passwordHash: await hashPassword(data.password),
+    fullName: data.fullName, phone: data.phone, roleId: repo.roleId('master'),
+  });
+  repo.update(id, { isActive: false });
+  return repo.findById(id);
 }
 
 async function create(data) {
@@ -54,4 +64,4 @@ function remove(id, actor) {
   repo.remove(id);
 }
 
-module.exports = { login, changePassword, create, update, remove, hashPassword, list: repo.list, findById: repo.findById };
+module.exports = { login, register, changePassword, create, update, remove, hashPassword, list: repo.list, findById: repo.findById };

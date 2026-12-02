@@ -2,7 +2,7 @@
 //   admin   — всё, включая сотрудников, прайс и удаление;
 //   manager — клиенты, заказы (приём, выдача), справочная информация;
 //   master  — только назначенные ему заказы и смена их статуса;
-//   гость   — вход и проверка статуса заказа по номеру и телефону.
+//   гость   — вход, заявка на регистрацию сотрудника, проверка статуса заказа по номеру и телефону.
 const express = require('express');
 const rateLimit = require('express-rate-limit');
 const config = require('../config');
@@ -31,6 +31,11 @@ const STAFF = ['admin', 'manager'];
 
 // ---------- Публичные маршруты ----------
 router.get('/health', (_req, res) => res.json({ status: 'ok', dadata: dadata.isConfigured() }));
+
+router.post('/auth/register', strictLimit, validate(S.register), async (req, res) => {
+  const user = await users.register(req.body);
+  res.status(201).json({ message: 'Заявка на регистрацию принята. Войти можно после подтверждения администратором.', user });
+});
 
 router.post('/auth/login', strictLimit, validate(S.login), async (req, res) => {
   res.json(await users.login(req.body.email, req.body.password));

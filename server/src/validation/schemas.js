@@ -23,6 +23,14 @@ const login = z.object({
 
 const changePassword = z.object({ currentPassword: z.string().min(1), newPassword: password });
 
+// Самостоятельная регистрация сотрудника: учётная запись создаётся неактивной и ждёт подтверждения администратора
+const register = z.object({
+  email: z.string().trim().toLowerCase().email('Некорректный email'),
+  password,
+  fullName: z.string().trim().min(2, 'Укажите ФИО').max(120),
+  phone: optPhone,
+});
+
 const userCreate = z.object({
   email: z.string().trim().toLowerCase().email('Некорректный email'),
   password,
@@ -124,6 +132,6 @@ const clientsQuery = z.object({
 const track = z.object({ number: z.string().trim().min(3).max(20), phone });
 
 module.exports = {
-  login, changePassword, userCreate, userUpdate, client, category, service, order,
+  register, login, changePassword, userCreate, userUpdate, client, category, service, order,
   statusChange, ordersQuery, clientsQuery, track, ROLES,
 };

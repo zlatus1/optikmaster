@@ -17,7 +17,9 @@ const form = reactive({});
 const errors = ref({});
 
 async function load() {
-  users.value = await api.get('/users', { search: filter.search, role: filter.role });
+  const list = await api.get('/users', { search: filter.search, role: filter.role });
+  // Неподтверждённые заявки на регистрацию и заблокированные — первыми, чтобы администратор их видел
+  users.value = [...list.filter((u) => !u.is_active), ...list.filter((u) => u.is_active)];
 }
 let timer;
 watch(() => [filter.search, filter.role], () => { clearTimeout(timer); timer = setTimeout(load, 250); });
@@ -50,7 +52,7 @@ async function save() {
 async function toggleActive(u) {
   try {
     await api.put(`/users/${u.id}`, { isActive: !u.is_active });
-    toast.show(u.is_active ? 'Доступ заблокирован' : 'Доступ восстановлен');
+    toast.show(u.is_active ? 'Доступ заблокирован' : 'Учётная запись активирована');
     load();
   } catch (e) { toast.error(e); }
 }
@@ -86,11 +88,11 @@ onMounted(load);
             <td>{{ u.role_name }}</td>
             <td class="hide-sm nowrap">{{ fmtPhone(u.phone) }}</td>
             <td class="hide-sm small muted">{{ fmtDate(u.created_at) }}</td>
-            <td><span class="badge" :class="u.is_active ? 'st-ready' : 'st-cancelled'">{{ u.is_active ? 'активен' : 'заблокирован' }}</span></td>
+            <td><span class="badge" :class="u.is_active ? 'st-ready' : 'st-waiting'">{{ u.is_active ? 'активен' : 'не активен' }}</span></td>
             <td class="right nowrap">
               <button class="btn ghost sm" :aria-label="`Изменить ${u.full_name}`" @click="openEdit(u)"><Icon name="edit" :size="16" /></button>
               <template v-if="u.id !== auth.user.id">
-                <button class="btn sm" @click="toggleActive(u)">{{ u.is_active ? 'Заблокировать' : 'Разблокировать' }}</button>
+                <button class="btn sm" :class="{ primary: !u.is_active }" @click="toggleActive(u)">{{ u.is_active ? 'Заблокировать' : 'Активировать' }}</button>
                 <button class="btn ghost sm" :aria-label="`Удалить ${u.full_name}`" @click="remove(u)"><Icon name="trash" :size="16" /></button>
               </template>
             </td>

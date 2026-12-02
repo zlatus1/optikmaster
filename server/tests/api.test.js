@@ -224,3 +224,42 @@ describe('Безопасность', () => {
     assert.equal(res.status, 400);
   });
 });
+
+describe('Регистрация сотрудника', () => {
+  const body = { email: 'Novikova@Optik.local', password: 'Novikova2026', fullName: 'Новикова Ирина Сергеевна', phone: '8 926 000 11 22' };
+  test('заявка создаёт неактивную учётную запись мастера', async () => {
+    const res = await request(app).post('/api/auth/register').send(body);
+    assert.equal(res.status, 201);
+    assert.equal(res.body.user.role, 'master');
+    assert.equal(res.body.user.is_active, 0);
+    assert.equal(res.body.user.email, 'novikova@optik.local');
+    assert.equal(res.body.user.phone, '+79260001122');
+    assert.equal(res.body.user.password_hash, undefined);
+  });
+  test('до подтверждения войти нельзя (403)', async () => {
+    const res = await request(app).post('/api/auth/login').send({ email: body.email, password: body.password });
+    assert.equal(res.status, 403);
+    assert.match(res.body.error, /подтверждения администратором/);
+  });
+  test('повторная регистрация с тем же email → 409', async () => {
+    assert.equal((await request(app).post('/api/auth/register').send(body)).status, 409);
+  });
+  test('слабый пароль и пустое ФИО → 400 с полями', async () => {
+    const res = await request(app).post('/api/auth/register').send({ email: 'x@optik.local', password: '123', fullName: '' });
+    assert.equal(res.status, 400);
+    const fields = res.body.details.map((d) => d.field);
+    assert.ok(fields.includes('password') && fields.includes('fullName'));
+  });
+  test('нельзя назначить себе роль администратора при регистрации', async () => {
+    const res = await request(app).post('/api/auth/register').send({ email: 'hacker@optik.local', password: 'Hacker2026', fullName: 'Хакер', role: 'admin' });
+    assert.equal(res.status, 201);
+    assert.equal(res.body.user.role, 'master');
+  });
+  test('после подтверждения админом вход работает', async () => {
+    const u = (await request(app).get('/api/users?search=Новикова').set(auth('admin'))).body[0];
+    await request(app).put(`/api/users/${u.id}`).set(auth('admin')).send({ isActive: true });
+    const res = await request(app).post('/api/auth/login').send({ email: body.email, password: body.password });
+    assert.equal(res.status, 200);
+    assert.equal(res.body.user.role, 'master');
+  });
+});

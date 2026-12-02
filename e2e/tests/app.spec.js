@@ -8,10 +8,10 @@ fs.mkdirSync(SHOTS, { recursive: true });
 const shot = (page, name, opts = {}) => page.screenshot({ path: path.join(SHOTS, `${name}.png`), ...opts });
 const PASSWORD = 'Optik2026';
 
-async function login(page, email) {
+async function login(page, email, password = PASSWORD) {
   await page.goto('/login');
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Пароль').fill(PASSWORD);
+  await page.getByLabel('Пароль').fill(password);
   await page.getByRole('button', { name: 'Войти' }).click();
   await expect(page).toHaveURL('/');
 }
@@ -217,7 +217,7 @@ test('Администратор: прайс в валюте, сотрудник
   await expect(page.getByText('Сотрудник добавлен')).toBeVisible();
   const row = page.locator('tr', { hasText: 'Волков Степан Ильич' });
   await row.getByRole('button', { name: 'Заблокировать' }).click();
-  await expect(row).toContainText('заблокирован');
+  await expect(row).toContainText('не активен');
   await shot(page, '14-users-admin');
 
   // Удаление клиента без заказов
@@ -231,6 +231,60 @@ test('Администратор: прайс в валюте, сотрудник
 
   const res = await page.request.post('/api/auth/login', { data: { email: 'volkov@optik.local', password: 'Volkov2026' } });
   expect(res.status()).toBe(403);
+});
+
+test('Регистрация: заявка сотрудника, подтверждение администратором, вход', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByRole('link', { name: 'Нет учётной записи? Регистрация' }).click();
+  await expect(page).toHaveURL('/register');
+  await page.getByLabel('ФИО').fill('Новикова Ирина Сергеевна');
+  await page.getByLabel('Email').fill('novikova@optik.local');
+  await page.getByLabel('Телефон').fill('8 926 000 11 22');
+  await page.locator('input[autocomplete="new-password"]').first().fill('123');
+  await page.getByLabel('Повторите пароль').fill('123');
+  await page.getByRole('button', { name: 'Отправить заявку' }).click();
+  await expect(page.getByText('Пароль не короче 8 символов')).toBeVisible();
+  await page.locator('input[autocomplete="new-password"]').first().fill('Novikova2026');
+  await page.getByLabel('Повторите пароль').fill('Novikova2026');
+  await shot(page, '20-register');
+  await page.getByRole('button', { name: 'Отправить заявку' }).click();
+  await expect(page.getByRole('heading', { name: 'Заявка отправлена' })).toBeVisible();
+  await shot(page, '21-register-sent');
+
+  // До подтверждения войти нельзя
+  await page.getByRole('link', { name: 'Перейти ко входу' }).click();
+  await page.getByLabel('Email').fill('novikova@optik.local');
+  await page.getByLabel('Пароль').fill('Novikova2026');
+  await page.getByRole('button', { name: 'Войти' }).click();
+  await expect(page.getByRole('alert')).toContainText('дождитесь подтверждения администратором');
+
+  // Администратор видит заявку (неактивные учётные записи — в начале списка) и активирует её
+  await login(page, 'admin@optik.local');
+  await page.getByRole('link', { name: 'Сотрудники' }).click();
+  const row = page.locator('tbody tr', { hasText: 'Новикова Ирина Сергеевна' });
+  await expect(row).toContainText('не активен');
+  await shot(page, '22-register-approve');
+  await row.getByRole('button', { name: 'Активировать' }).click();
+  await expect(page.getByText('Учётная запись активирована')).toBeVisible();
+  await logout(page);
+
+  // После подтверждения вход работает, роль — мастер
+  await login(page, 'novikova@optik.local', 'Novikova2026');
+  await expect(page.locator('.sidebar-footer')).toContainText('Мастер');
+});
+
+test('Планшетная версия: сводка в две колонки', async ({ browser }) => {
+  const ctx = await browser.newContext({ viewport: { width: 1024, height: 768 }, locale: 'ru-RU' });
+  const page = await ctx.newPage();
+  await page.goto('http://localhost:3100/login');
+  await page.getByLabel('Email').fill('manager@optik.local');
+  await page.getByLabel('Пароль').fill(PASSWORD);
+  await page.getByRole('button', { name: 'Войти' }).click();
+  await expect(page.getByRole('heading', { name: /Добрый день/ })).toBeVisible();
+  await expect(page.locator('.sidebar')).toBeInViewport();
+  await expect(page.getByText('Выручка по выданным заказам')).toBeVisible();
+  await shot(page, '23-tablet-dashboard');
+  await ctx.close();
 });
 
 test('Мобильная версия: меню, сводка и список заказов', async ({ browser }) => {
